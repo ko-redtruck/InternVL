@@ -8,6 +8,8 @@ from .configuration_intern_vit import InternVisionConfig
 from .configuration_internvl_chat import InternVLChatConfig
 from .modeling_intern_vit import InternVisionModel
 from .modeling_internvl_chat import InternVLChatModel
+from .modeling_internvl_classifier import InternVLClassifierModel
+from .modeling_internvl_vit_classifier import InternVLVitOnlyClassifier
 
 __all__ = ['InternVisionConfig', 'InternVisionModel',
-           'InternVLChatConfig', 'InternVLChatModel']
+           'InternVLChatConfig', 'InternVLChatModel', 'InternVLClassifierModel', 'InternVLVitOnlyClassifier']

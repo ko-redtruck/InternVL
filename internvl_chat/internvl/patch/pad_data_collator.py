@@ -4,10 +4,12 @@
 # Licensed under The MIT License [see LICENSE for details]
 # --------------------------------------------------------
 
+import logging
 import numpy as np
 import torch
 
 IGNORE_INDEX = -100
+logger = logging.getLogger(__name__)
 
 
 def pad_data_collator(features, pad_id=0):
@@ -61,6 +63,12 @@ def concat_pad_data_collator(features, max_item_length=None, pad_id=0):
 
     batch_lens = [feat['input_ids'].shape for feat in features]
     max_item_length = max_item_length or max(batch_lens)[0]
+    
+    # Log actual sample lengths before padding
+    actual_lengths = [shape[0] for shape in batch_lens]
+    if torch.distributed.is_initialized() and torch.distributed.get_rank() == 0:
+        print(f"Batch sample lengths before padding: {actual_lengths}")
+        print(f"Max length in batch: {max_item_length}, will pad all to this length")
     for idx in range(len(features)):
         feat = features[idx]
         temp_input_ids = torch.LongTensor([pad_id] * max_item_length)

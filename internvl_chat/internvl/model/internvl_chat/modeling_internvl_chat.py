@@ -169,7 +169,18 @@ class InternVLChatModel(PreTrainedModel):
         input_embeds = input_embeds.reshape(B * N, C)
 
         if torch.distributed.is_initialized() and torch.distributed.get_rank() == 0:
-            print(f'dynamic ViT batch size: {vit_batch_size}, images per sample: {vit_batch_size / B}, dynamic token length: {N}')
+            # Calculate actual token usage
+            if attention_mask is not None:
+                actual_tokens_per_sample = attention_mask.sum(dim=1)
+                avg_actual_tokens = actual_tokens_per_sample.float().mean().item()
+                max_actual_tokens = actual_tokens_per_sample.max().item()
+                min_actual_tokens = actual_tokens_per_sample.min().item()
+            else:
+                avg_actual_tokens = max_actual_tokens = min_actual_tokens = N
+            
+            print(f'dynamic ViT batch size: {vit_batch_size}, images per sample: {vit_batch_size / B:.1f}')
+            print(f'max_seq_length: {N}, actual tokens - avg: {avg_actual_tokens:.1f}, min: {min_actual_tokens}, max: {max_actual_tokens}')
+            
             if statistics is not None:
                 num_samples, num_padding_tokens, num_padding_images = statistics.tolist()
                 self.num_samples += num_samples

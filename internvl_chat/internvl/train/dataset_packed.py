@@ -86,6 +86,11 @@ class PackedDataset(IterableDataset):
         assert self.img_token_id != self.tokenizer.unk_token_id
         assert self.img_end_token_id != self.tokenizer.unk_token_id
 
+        print(datasets[0].info)
+        print(self.info)
+        import pdb; pdb.set_trace()
+        
+
         if dataset_weight is None:
             dataset_weight = [1] * len(datasets)
         self.dataset_type = [d.dataset_type for d in self.datasets]

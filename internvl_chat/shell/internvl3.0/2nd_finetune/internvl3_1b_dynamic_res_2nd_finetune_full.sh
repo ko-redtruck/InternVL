@@ -1,6 +1,6 @@
 set -x
 
-GPUS=${GPUS:-8}
+GPUS=${GPUS:-2}
 BATCH_SIZE=${BATCH_SIZE:-128}
 PER_DEVICE_BATCH_SIZE=${PER_DEVICE_BATCH_SIZE:-4}
 GRADIENT_ACC=$((BATCH_SIZE / PER_DEVICE_BATCH_SIZE / GPUS))
@@ -10,6 +10,10 @@ export PYTHONPATH="${PYTHONPATH}:$(pwd)"
 export MASTER_PORT=34229
 export TF_CPP_MIN_LOG_LEVEL=3
 export LAUNCHER=pytorch
+
+#export CUDA_VISIBLE_DEVICES=0,1
+#export LD_LIBRARY_PATH="/usr/local/cuda/lib64:/usr/local/cuda-12.8/lib64:$LD_LIBRARY_PATH"
+#export CUDA_HOME="/usr/local/cuda"
 
 OUTPUT_DIR='work_dirs/internvl_chat_v3/internvl3_1b_dynamic_res_2nd_finetune_full'
 
@@ -33,14 +37,14 @@ torchrun \
   --conv_style "internvl2_5" \
   --use_fast_tokenizer False \
   --output_dir ${OUTPUT_DIR} \
-  --meta_path "./shell/data/internvl_1_2_finetune_custom.json" \
+  --meta_path "/home/kketterer/Sidewalk-Ballet/dataset_output/metadata.json" \
  --overwrite_output_dir True \
   --force_image_size 448 \
   --max_dynamic_patch 12 \
   --down_sample_ratio 0.5 \
   --drop_path_rate 0.0 \
   --freeze_llm False \
-  --freeze_mlp False \
+  --freeze_mlp True \
   --freeze_backbone True \
   --vision_select_layer -1 \
   --dataloader_num_workers 4 \
@@ -57,9 +61,10 @@ torchrun \
   --warmup_ratio 0.03 \
   --lr_scheduler_type "cosine" \
   --logging_steps 1 \
-  --max_seq_length 16384 \
+  --use_llm_lora 16 \
+  --max_seq_length 4096 \
   --do_train True \
-  --grad_checkpoint True \
+  #--grad_checkpoint True \
   --group_by_length True \
   --dynamic_image_size True \
   --use_thumbnail True \

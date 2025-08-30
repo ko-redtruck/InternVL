@@ -83,6 +83,8 @@ logger = logging.getLogger(__name__)
 
 os.environ['TOKENIZERS_PARALLELISM'] = 'true'
 
+import wandb
+
 
 @dataclass
 class ModelArguments:
@@ -360,6 +362,7 @@ class LazySupervisedDataset(Dataset):
 
         # If the precomputed length does not exist, roughly estimate the length of
         # each sample to improve the efficiency of group_by_length.
+        
         if self.group_by_length:
             self.conv2length = {}  # Using a dictionary to speed up token length calculation
             self.length = []
@@ -380,9 +383,30 @@ class LazySupervisedDataset(Dataset):
                     else:
                         token_length = self.conv2length[str_length]
                 self.length.append(token_length)
+        self.info = {}
 
     def __len__(self):
         return len(self.raw_data)
+    
+    def calculate_length_statistics(self):
+        """Compute and log token length statistics for this dataset."""
+        if not self.length:
+            return
+            
+        lengths = np.array(self.length)
+        stats = {
+            f'{self.ds_name}_token_length_mean': float(np.mean(lengths)),
+            f'{self.ds_name}_token_length_median': float(np.median(lengths)),
+            f'{self.ds_name}_token_length_std': float(np.std(lengths)),
+            f'{self.ds_name}_token_length_min': int(np.min(lengths)),
+            f'{self.ds_name}_token_length_max': int(np.max(lengths)),
+            f'{self.ds_name}_token_length_25th': float(np.percentile(lengths, 25)),
+            f'{self.ds_name}_token_length_75th': float(np.percentile(lengths, 75)),
+            f'{self.ds_name}_token_length_95th': float(np.percentile(lengths, 95)),
+            f'{self.ds_name}_num_samples': len(lengths),
+        }
+        
+        return stats
 
     def get_preprocess_function(self):
         # Select the appropriate preprocessing function based on the template name
@@ -1038,6 +1062,10 @@ def main():
     else:
         collator = concat_pad_data_collator
 
+    wandb.init(
+        project=os.environ.get("WANDB_PROJECT", "internvl-chat-finetune_multiple_people"),
+    )
+
     trainer = Trainer(
         model=model,
         args=training_args,
@@ -1054,6 +1082,13 @@ def main():
             checkpoint = training_args.resume_from_checkpoint
         elif last_checkpoint is not None:
             checkpoint = last_checkpoint
+
+        for dataset in train_dataset.datasets:
+            if wandb.run:  # Only log if wandb is initialized
+                wandb.log({"train_dataset_length_statistics": dataset.calculate_length_statistics()})            
+        
+        # trainer.log_metrics("train_dataset", {"dataset_infos": dataset_infos}) Huggingface doesnt support logging list
+        
         train_result = trainer.train(resume_from_checkpoint=checkpoint)
         trainer.save_model()  # Saves the tokenizer too for easy upload
 
@@ -1062,7 +1097,11 @@ def main():
             metrics['train_samples'] = len(train_dataset)
         except:
             metrics['train_samples'] = -1
-
+        
+        # Add dataset length statistics to metrics
+        if hasattr(train_dataset, 'length_stats'):
+            trainer.log_metrics("train", train_dataset.length_stats)
+        
         trainer.log_metrics('train', metrics)
         trainer.save_metrics('train', metrics)
         trainer.save_state()
