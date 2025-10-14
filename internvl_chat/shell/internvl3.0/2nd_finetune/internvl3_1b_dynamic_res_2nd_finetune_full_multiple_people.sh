@@ -16,8 +16,11 @@ export WANDB_PROJECT="internvl-chat-finetune_multiple_people_big"
 #export LD_LIBRARY_PATH="/usr/local/cuda/lib64:/usr/local/cuda-12.8/lib64:$LD_LIBRARY_PATH"
 #export CUDA_HOME="/usr/local/cuda"
 
-DATASET_METADATA_PATH='/home/kketterer/Sidewalk-Ballet/dataset_output-multi-crop/metadata.json'
-RUN_NAME='multiple_people_1'
+# DATASET_METADATA_PATH='/home/kketterer/Sidewalk-Ballet/dataset_output-multi-crop-v2/metadata.json'
+# RUN_NAME='multiple_people_1_big_2_v2-mlp-32-high-lr'
+
+DATASET_METADATA_PATH='/home/kketterer/Sidewalk-Ballet/dataset_output-single-person-v1/metadata.json'
+RUN_NAME='single-person-v1-mlp-32-high-lr'
 OUTPUT_DIR="work_dirs/internvl_chat_v3/internvl3_1b_dynamic_res_2nd_finetune_${RUN_NAME}"
 
 MAX_PATCHES=1
@@ -50,24 +53,24 @@ torchrun \
   --down_sample_ratio 0.5 \
   --drop_path_rate 0.0 \
   --freeze_llm False \
-  --freeze_mlp True \
+  --freeze_mlp False \
   --freeze_backbone True \
   --vision_select_layer -1 \
   --dataloader_num_workers 4 \
   --bf16 True \
-  --num_train_epochs 1 \
+  --num_train_epochs 2 \
   --per_device_train_batch_size ${PER_DEVICE_BATCH_SIZE} \
   --gradient_accumulation_steps ${GRADIENT_ACC} \
   --evaluation_strategy "no" \
   --save_strategy "steps" \
   --save_steps 200 \
   --save_total_limit 5 \
-  --learning_rate 1e-5 \
+  --learning_rate 2e-4 \
   --weight_decay 0.05 \
   --warmup_ratio 0.03 \
   --lr_scheduler_type "cosine" \
   --logging_steps 1 \
-  --use_llm_lora 16 \
+  --use_llm_lora 32 \
   --max_seq_length 4096 \
   --do_train True \
   --group_by_length True \
